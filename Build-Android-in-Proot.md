@@ -30,9 +30,18 @@ apt install -y openjdk-17-jdk-headless curl wget unzip ripgrep
 
 ## 2. 安装 Android SDK
 
+> 下载慢时可使用以下国内镜像：
+>
+> | 组件 | 镜像地址 |
+> |---|---|
+> | commandlinetools | `https://mirrors.cloud.tencent.com/AndroidSDK/commandlinetools-linux-13114758_latest.zip` |
+> | platform-36 | `https://mirrors.cloud.tencent.com/AndroidSDK/platform-36_r01.zip` |
+> | build-tools 35.0.0 | `https://mirrors.cloud.tencent.com/AndroidSDK/build-tools_r35_linux.zip` |
+> | platform-tools | `https://mirrors.cloud.tencent.com/AndroidSDK/platform-tools_r35.0.2-linux.zip` |
+
 ### 下载命令行工具
 
-从 <https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip> 下载，放到工作区后解压：
+从 <https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip>（慢则用上方腾讯云镜像）下载，放到工作区后解压：
 
 ```bash
 mkdir -p ~/android/sdk
@@ -50,6 +59,32 @@ export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-arm64
 export ANDROID_HOME=/root/android/sdk
 export PATH=$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
 yes | sdkmanager --install "platforms;android-36" "build-tools;35.0.0" "platform-tools"
+```
+
+### 从镜像手工组装 SDK（替代 sdkmanager）
+
+`sdkmanager` 的下载源固定为 `dl.google.com`，无法改用镜像。下载反复失败时，可从腾讯云镜像下载组件 zip 手工解压组装（最终生成 `build-tools/`、`platforms/`、`platform-tools/` 三个目录，与 sdkmanager 安装结果一致）：
+
+```bash
+cd /workspace
+curl -L -O https://mirrors.cloud.tencent.com/AndroidSDK/platform-36_r01.zip
+curl -L -O https://mirrors.cloud.tencent.com/AndroidSDK/build-tools_r35_linux.zip
+curl -L -O https://mirrors.cloud.tencent.com/AndroidSDK/platform-tools_r35.0.2-linux.zip
+
+# 1) build-tools：zip 解压出的目录是 android-15/，把内容移到 build-tools/35.0.0/
+unzip build-tools_r35_linux.zip -d ~/android/sdk
+mkdir -p ~/android/sdk/build-tools/35.0.0
+mv ~/android/sdk/android-15/* ~/android/sdk/build-tools/35.0.0/
+
+# 2) platform：解压出 android-36/
+unzip platform-36_r01.zip -d ~/android/sdk
+mkdir -p ~/android/sdk/platforms
+mv ~/android/sdk/android-36 ~/android/sdk/platforms/android-36
+
+# 3) platform-tools：解压即得 platform-tools/，无需移动
+unzip platform-tools_r35.0.2-linux.zip -d ~/android/sdk
+
+ls ~/android/sdk   # 应看到 build-tools/ platforms/ platform-tools/ 三个目录
 ```
 
 ## 3. 替换 ARM64 原生二进制
@@ -106,6 +141,19 @@ URIs: http://mirrors.ustc.edu.cn/debian
 URIs: http://mirrors.ustc.edu.cn/debian-security
 ```
 
+### 下载 Gradle 发行版（可选）
+
+项目使用 Gradle wrapper 时无需系统 Gradle，但首次从零搭建项目时需先下载发行版。官方源 <https://services.gradle.org/distributions/gradle-8.11.1-bin.zip> 慢的话可用以下镜像：
+
+- 华为云：`https://mirrors.huaweicloud.com/gradle/gradle-8.11.1-bin.zip`
+- 腾讯云：`https://mirrors.cloud.tencent.com/gradle/gradle-8.11.1-bin.zip`
+
+```bash
+curl -L -o /workspace/gradle.zip https://mirrors.huaweicloud.com/gradle/gradle-8.11.1-bin.zip
+unzip gradle.zip -d /workspace/tools
+/workspace/tools/gradle-8.11.1/bin/gradle --version   # 用它跑构建或生成 wrapper
+```
+
 ## 5. 编译
 
 ```bash
@@ -114,6 +162,14 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk-arm64 \
 ANDROID_HOME=/root/android/sdk \
 ./gradlew assembleDebug
 ```
+
+> 依赖下载较慢时，可在 `settings.gradle.kts` 的 `dependencyResolutionManagement.repositories` 中改用阿里云镜像（AGP 默认从 `google()` / `mavenCentral()` 拉取依赖）：
+>
+> ```kotlin
+> maven { url = uri("https://maven.aliyun.com/repository/google") }
+> maven { url = uri("https://maven.aliyun.com/repository/central") }
+> maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }
+> ```
 
 - 首次构建约需 10-15 分钟（下载依赖 + Kotlin 编译），后续增量构建约 1-2 分钟。
 - Gradle daemon 在 PRoot 下可正常工作，加速增量构建。如遇 daemon 异常退出导致锁文件冲突，可加 `--no-daemon` 单次禁用。
