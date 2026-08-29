@@ -95,7 +95,18 @@ Google 官方的 aapt2、adb 等工具为 x86_64 编译，在 aarch64 上无法�
 
 从 <https://github.com/lzhiyong/android-sdk-tools/releases/download/35.0.2/android-sdk-tools-static-aarch64.zip> 下载，放到工作区后解压：
 
+> 下载慢或失败时，可在原链接前加 GitHub 代理前缀加速（实测可用，2026-08）：
+>
+> | 加速服务 | 用法 |
+> |---|---|
+> | `gh-proxy.com` | `https://gh-proxy.com/https://github.com/...` |
+> | `ghproxy.vip` | `https://ghproxy.vip/https://github.com/...` |
+
 ```bash
+# 示例：走 gh-proxy.com 加速下载
+curl -L -O https://gh-proxy.com/https://github.com/lzhiyong/android-sdk-tools/releases/download/35.0.2/android-sdk-tools-static-aarch64.zip
+# 或直接下载（容器能直连 GitHub 时）
+# curl -L -O https://github.com/lzhiyong/android-sdk-tools/releases/download/35.0.2/android-sdk-tools-static-aarch64.zip
 unzip /workspace/android-sdk-tools-static-aarch64.zip -d ~/armtools35
 ```
 
